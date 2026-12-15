@@ -5,6 +5,9 @@ public class CharactersManager : MonoBehaviour
 {
 	public static CharactersManager i;
 
+	// Temporary balance build. Switch off to restore the full catalogue and ownership filter.
+	public static readonly bool TestRoster = true;
+
 	public List<string> characters;
 
 	public List<string> playableCharacters;
@@ -22,13 +25,18 @@ public class CharactersManager : MonoBehaviour
 
 	private void SetCharacters()
 	{
+		if (TestRoster)
+		{
+			characters.AddRange(new[] { "Sora", "Vinea", "Ren", "Rina", "Dante", "Raven", "Maya", "?" });
+			return;
+		}
 		characters.AddRange(new[] { "Sora", "Vinea", "Diana", "Amon", "Aura", "Eliot", "Ren", "Rina", "Dante", "Agata", "Raven", "Maya", "?" });
 	}
 
 	public void SetPlayableCharacters()
 	{
 		playableCharacters = new List<string>(characters);
-		RemoveBlockCharacters();
+		if (!TestRoster) RemoveBlockCharacters();
 	}
 
 	private void RemoveBlockCharacters()
@@ -45,8 +53,14 @@ public class CharactersManager : MonoBehaviour
 			if (owned[index] != 1) playableCharacters.Remove(names[index]);
 	}
 
+	public string Available(string character, string fallback)
+	{
+		return characters.Contains(character) ? character : fallback;
+	}
+
 	public string RemoveRandom(string character)
 	{
+		character = Available(character, "Sora");
 		if (character == "?")
 		{
 			var candidates = new List<string>(playableCharacters);

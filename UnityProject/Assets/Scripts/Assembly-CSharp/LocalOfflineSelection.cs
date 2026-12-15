@@ -60,7 +60,7 @@ public sealed class LocalOfflineSelection : MonoBehaviour
         CreateUI();
         for (int p = 0; p < 2; p++)
         {
-            string choice = PlayerPrefs.GetString(p == 0 ? "Character" : "CharacterCPU", p == 0 ? "Sora" : "Amon");
+            string choice = PlayerPrefs.GetString(p == 0 ? "Character" : "CharacterCPU", p == 0 ? "Sora" : "Vinea");
             selected[p] = roster.Contains(choice) ? choice : roster[0];
             SaveChoice(p);
             var input = LocalControls.ReadPlayer(p);

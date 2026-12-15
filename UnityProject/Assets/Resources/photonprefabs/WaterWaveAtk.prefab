@@ -24,10 +24,8 @@ GameObject:
   - component: {fileID: 114256069497284392}
   - component: {fileID: 114161607090078389}
   - component: {fileID: 114002669891404536}
-  - component: {fileID: 114470112387431263}
   - component: {fileID: 114313026266067498}
   - component: {fileID: 114621510681728303}
-  - component: {fileID: 114632457200066912}
   m_Layer: 1
   m_Name: WaterWaveAtk
   m_TagString: Attack
@@ -206,8 +204,8 @@ BoxCollider:
   m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
-  m_Size: {x: 20.421997, y: 1.5, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.6, y: 0.9, z: 1.4}
+  m_Center: {x: 0, y: 0.45, z: -0.55}
 --- !u!54 &54709867586078768
 Rigidbody:
   serializedVersion: 5
@@ -395,31 +393,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 1709254077376921}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6372acf01b7a43c3d75250215c6da95, type: 3}
+  m_Script: {fileID: 11500000, guid: 7cdec33f4e0e42ee9eb193951c9e136e, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  col: {fileID: 65587765826080250}
-  startScale: {x: 4, y: 1.5, z: 1}
-  targetScale: {x: 27, y: 1.5, z: 0.01}
-  duration: 1
-  delay: 0.75
---- !u!114 &114470112387431263
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6372acf01b7a43c3d75250215c6da95, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  col: {fileID: 65587765826080250}
-  startScale: {x: 27, y: 1.5, z: 0.01}
-  targetScale: {x: 2, y: 1.5, z: 2}
-  duration: 0.5
-  delay: 1.75
+  fronts:
+  - {fileID: 198672306508523268}
+  - {fileID: 198946936116752871}
+  - {fileID: 198694121525821480}
 --- !u!114 &114313026266067498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -445,23 +425,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   delay: 0
---- !u!114 &114632457200066912
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 543020a8b83ac7b6eeff823758993c3e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  col: {fileID: 65587765826080250}
-  startCenter: {x: 0, y: 0, z: 0}
-  targetCenter: {x: 0, y: 0, z: -4}
-  duration: 1.5
-  delay: 0.75
 --- !u!4 &4634108722742392
 Transform:
   serializedVersion: 2

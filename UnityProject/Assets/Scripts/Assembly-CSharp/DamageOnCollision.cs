@@ -38,6 +38,7 @@ public class DamageOnCollision : MonoBehaviour
         if (LanSession.Guest || Online || !collider || Validations(collider.tag)) return;
         var description = collider.GetComponent<Description>();
         if (!description) return;
+        if (collider.TryGetComponent<WaterWave>(out var wave) && !wave.TryHit()) return;
         // Native 0x1284058 reads Description +0x40 (effect), not +0x38
         // (ReleaseBy). Both reaction dispatch and exception lookup use it.
         string effect = description.effect;
