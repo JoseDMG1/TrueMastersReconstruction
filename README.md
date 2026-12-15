@@ -21,6 +21,8 @@ Solo se anuncian las salas con una plaza libre. La lista se actualiza automátic
 
 Durante el combate, abre el menú con la **X** superior derecha y pulsa el botón de selección de personaje. Esto confirma tu intención de volver a elegir. El rival recibe una solicitud en la esquina inferior derecha. Si acepta, ambos vuelven a elegir en la misma sala, con los ajustes anteriores y los dos estados de **Listo** reiniciados. Si rechaza o pasan 15 segundos sin respuesta, la partida continúa.
 
+Al terminar una batalla LAN, **Volver a jugar** inicia una revancha con los mismos personajes, mapa, velocidad y límite de tiempo cuando ambos jugadores pulsan el botón. **Volver a elegir personajes** lleva a ambos a la selección en la misma sala en cuanto lo pulsa uno de los dos. **Volver al menú principal** cierra la conexión con el rival.
+
 El anfitrión calcula el combate y envía posiciones, animaciones, daño, marcador y tiempo. El límite se mide en minutos reales con cualquier velocidad. El menú de pausa no detiene la partida. Al salir un jugador, el otro puede volver al menú.
 
 Para probar con dos procesos en un mismo PC, ejecuta `Tools/Run-LanProbe.ps1` con la compilación de desarrollo de Windows. Guarda registros y capturas en `Evidence/`. La prueba simula movimiento y ataque por LAN, rechaza una solicitud y acepta otra en sentido contrario. Verifica que la misma conexión permita pasar de una partida rápida de 5 minutos a una lenta de 7. En la segunda partida modifica daño y marcador y acorta el reloj para comprobar el resultado.

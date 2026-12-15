@@ -46,5 +46,6 @@ public enum NetFastEvent : byte
 	CloseConnection = 43,
 	CloseEarthPrison = 44,
 	CreateEarthPrison = 45,
-	BreakEarthPrison = 46
+	BreakEarthPrison = 46,
+	LanResultAction = 47
 }

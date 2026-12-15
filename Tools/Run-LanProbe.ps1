@@ -26,7 +26,7 @@ foreach ($role in @('host', 'guest')) {
 $failed = $false
 foreach ($role in @('host', 'guest')) {
     $log = Join-Path $folder ($role + '.log')
-    if (!$players[$role].WaitForExit(100000)) { throw "Timeout for $role. Inspect $log" }
+    if (!$players[$role].WaitForExit(155000)) { throw "Timeout for $role. Inspect $log" }
     $events = Select-String -LiteralPath $log -Pattern 'LAN_STEP|LAN_PASS|LAN_FAIL|Exception:'
     $events | ForEach-Object { Write-Output "$role $($_.Line)" }
     if ($players[$role].ExitCode -ne 0 -or !($events.Line -match 'LAN_PASS') -or

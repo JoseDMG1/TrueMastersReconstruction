@@ -24,7 +24,7 @@ public sealed class LanProbe : MonoBehaviour
         var probe = obj.AddComponent<LanProbe>();
         probe.host = args[index + 1] == "host";
         probe.prefix = args[index + 2];
-        probe.expires = Time.realtimeSinceStartup + 95;
+        probe.expires = Time.realtimeSinceStartup + 150;
     }
 
     private void Update()
@@ -48,6 +48,7 @@ public sealed class LanProbe : MonoBehaviour
 
     private void ClickButton(Button button)
     {
+        Canvas.ForceUpdateCanvases();
         var events = EventSystem.current;
         var canvas = button.GetComponentInParent<Canvas>().rootCanvas;
         var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -210,6 +211,63 @@ public sealed class LanProbe : MonoBehaviour
         step = "finish";
         while (!Shows(host ? "Ganó tu rival" : "¡Ganaste!")) yield return null;
         yield return Capture("result");
+        if (!Find("Rematch") || !Find("Reselect") || !Find("Back"))
+        { Fail("missing result actions"); yield break; }
+        if (Find("Back").GetComponentInChildren<Text>().text != "Volver al menú principal")
+        { Fail("incorrect main menu label"); yield break; }
+        if (host) Click("Rematch");
+        yield return new WaitForSecondsRealtime(host ? .4f : 1.6f);
+        if (GameController.i != game || LoadingScreen.i.loading)
+        { Fail("one rematch vote started a fight"); yield break; }
+        if (!host)
+        {
+            if (!Shows("El otro jugador quiere volver a jugar."))
+            { Fail("missing rematch status"); yield break; }
+            Click("Rematch");
+        }
+
+        step = "rematch";
+        while (!GameController.i || GameController.i == game || !GameController.i.gameStarted) yield return null;
+        game = GameController.i;
+        if (session != LanSession.Current || !connection.Connected || session.Stage != 1 ||
+            !game.hostPlayer.name.StartsWith("Sora") || !game.guestPlayer.name.StartsWith("Amon") ||
+            !Mathf.Approximately(Time.timeScale, 1.15f) || Score.score.time != 420 ||
+            Score.score.playerPoints != 0 || Score.score.enemyPoints != 0 ||
+            game.hostPlayer.GetComponent<DamageOnCollision>().Damage != 0)
+        { Fail("rematch did not preserve settings or reset combat"); yield break; }
+        yield return Capture("rematch");
+
+        // Either player can return both peers to selection from the results.
+        for (int chooser = 0; chooser < 2; chooser++)
+        {
+            bool chosenByHost = chooser == 1;
+            step = chosenByHost ? "host reselect" : "guest reselect";
+            if (host) Score.score.time = 1;
+            while (!Find("Reselect")) yield return null;
+            yield return Capture(chosenByHost ? "host-reselect-result" : "guest-reselect-result");
+            if (host == chosenByHost) Click("Reselect");
+            while (!Find("Ready")) yield return null;
+            if (session != LanSession.Current || !connection.Connected || !Find("Ready").interactable ||
+                Find("Accept") || session.Stage != 1 || session.Speed != 0 || session.Minutes != 7 ||
+                session.fighters[0] != "Sora" || session.fighters[1] != "Amon")
+            { Fail("reselection did not preserve room and clear readiness"); yield break; }
+            yield return Capture(chosenByHost ? "host-reselect" : "guest-reselect");
+            Click("Ready");
+            while (!GameController.i || GameController.i == game || !GameController.i.gameStarted) yield return null;
+            game = GameController.i;
+        }
+
+        step = "main menu";
+        if (host) Score.score.time = 1;
+        while (!Find("Reselect")) yield return null;
+        yield return Capture("exit-result");
+        if (host)
+        {
+            while (connection.Connected || Find("Reselect")) yield return null;
+            if (!Shows("Partida interrumpida") || !Find("Back"))
+            { Fail("missing exit after disconnect"); yield break; }
+            yield return Capture("rival-left");
+        }
         Click("Back");
         while (!FindAnyObjectByType<StarMenuManager>() || LoadingScreen.i.loading) yield return null;
         if (LanSession.Current) { Fail("session still alive"); yield break; }

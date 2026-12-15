@@ -9,7 +9,7 @@ using System.Text;
 internal sealed class LanDiscovery : IDisposable
 {
     private const int Port = 47777;
-    internal const string Protocol = "TM-LAN-3";
+    internal const string Protocol = "TM-LAN-4";
     internal sealed class Room
     {
         public string id, name, address;

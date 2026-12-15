@@ -6,7 +6,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-150)]
 public sealed class LanSession : MonoBehaviour
 {
-    private enum Phase { Browse, Waiting, Connecting, Handshake, Selecting, Loading, Playing, Returning, Finished, Leaving }
+    private enum Phase { Browse, Waiting, Connecting, Handshake, Selecting, Loading, Playing, Returning, Finished, Interrupted, Leaving }
     internal bool PointerOnPrompt => ui != null && ui.PointerOnPrompt;
     internal bool ReturningToSelection => phase == Phase.Returning;
     public static LanSession Current { get; private set; }
@@ -34,6 +34,9 @@ public sealed class LanSession : MonoBehaviour
     private int requestId, requester = -1;
     private float requestUntil, hideNoticeAt;
     private bool accepted;
+    private int round;
+    private readonly bool[] rematch = new bool[2];
+    internal enum ResultAction { RematchReady, SelectFighters, StartRematch }
     private int Me => host ? 0 : 1;
     private static float Now => Time.realtimeSinceStartup;
 
@@ -124,7 +127,7 @@ public sealed class LanSession : MonoBehaviour
             Close();
         }
         else if (phase == Phase.Returning && localLoaded) Browse("");
-        else if (phase == Phase.Finished || phase == Phase.Playing) LevelChanger.i.MainMenu();
+        else if (phase == Phase.Finished || phase == Phase.Interrupted || phase == Phase.Playing) LevelChanger.i.MainMenu();
         else if (phase == Phase.Selecting || phase == Phase.Connecting || phase == Phase.Waiting || phase == Phase.Handshake)
             Browse("");
     }
@@ -181,6 +184,7 @@ public sealed class LanSession : MonoBehaviour
 
     private void Load()
     {
+        round++;
         phase = Phase.Loading;
         deadline = Now + 45f;
         localLoaded = remoteLoaded = false;
@@ -268,6 +272,11 @@ public sealed class LanSession : MonoBehaviour
             hideNoticeAt = Now + 2.5f;
             return;
         }
+        ReturnToSelection();
+    }
+
+    private void ReturnToSelection()
+    {
         phase = Phase.Returning;
         deadline = Now + 45f;
         localLoaded = remoteLoaded = false;
@@ -318,6 +327,7 @@ public sealed class LanSession : MonoBehaviour
         else if (!host && phase == Phase.Selecting && ready[0] && ready[1] && code == NetFastEvent.SceneChange) Load();
         else if (phase == Phase.Loading && code == NetFastEvent.StartCounter) remoteLoaded = true;
         else if (phase == Phase.Playing && code == NetFastEvent.PlayAgain) ReceiveVote(data);
+        else if (phase == Phase.Finished && code == NetFastEvent.LanResultAction) ReceiveResultAction(data);
         else if (phase == Phase.Returning && tcp.ParseShortMessage(data, NetFastEvent.GoToCharacterSelection))
         {
             remoteLoaded = true;
@@ -341,12 +351,12 @@ public sealed class LanSession : MonoBehaviour
             var result = tcp.ParseMessage(data, code, ParamType.Int, ParamType.Int, ParamType.Int);
             if (result != null) Finish((int)result[0], (int)result[1], (int)result[2]);
         }
-        if (phase == Phase.Selecting || phase == Phase.Playing) deadline = Now + 12f;
+        if (phase == Phase.Selecting || phase == Phase.Playing || phase == Phase.Finished) deadline = Now + 12f;
     }
 
     private void Update()
     {
-        if (phase == Phase.Leaving || phase == Phase.Finished) return;
+        if (phase == Phase.Leaving || phase == Phase.Interrupted) return;
         if (phase == Phase.Browse || phase == Phase.Waiting)
         {
             try { discovery?.Tick(Now, phase == Phase.Browse); }
@@ -366,7 +376,7 @@ public sealed class LanSession : MonoBehaviour
             lost = true;
             if (!LoadingScreen.i.loading)
             {
-                phase = Phase.Finished;
+                phase = Phase.Interrupted;
                 ui.Notice("Partida interrumpida", "Se perdió la conexión con el otro jugador.", "Volver");
             }
             return;
@@ -438,9 +448,59 @@ public sealed class LanSession : MonoBehaviour
         requester = -1;
         if (host) tcp.CreateAndSendMessage(NetFastEvent.Score, winner, left, right);
         phase = Phase.Finished;
+        deadline = Now + 12f;
+        rematch[0] = rematch[1] = false;
         Score.score.battleFinish = true;
-        ui.Notice(winner < 0 ? "Empate" : winner == Me ? "¡Ganaste!" : "Ganó tu rival",
-            fighters[0] + "   " + left + "   -   " + right + "   " + fighters[1], "Volver");
+        ui.Results(winner < 0 ? "Empate" : winner == Me ? "¡Ganaste!" : "Ganó tu rival",
+            fighters[0] + "   " + left + "   -   " + right + "   " + fighters[1]);
+    }
+
+    internal void RequestRematch()
+    {
+        if (phase != Phase.Finished || rematch[Me]) return;
+        rematch[Me] = true;
+        ui.RematchStatus(rematch[Me], rematch[1 - Me]);
+        SendResultAction(ResultAction.RematchReady);
+        TryRematch();
+    }
+
+    internal void ChooseFighters()
+    {
+        if (phase != Phase.Finished) return;
+        SendResultAction(ResultAction.SelectFighters);
+        if (host) ReturnToSelection();
+        else ui.WaitForSelection();
+    }
+
+    private void SendResultAction(ResultAction action) =>
+        tcp.CreateAndSendMessage(NetFastEvent.LanResultAction, round, (int)action);
+
+    private void ReceiveResultAction(byte[] data)
+    {
+        var fields = tcp.ParseMessage(data, NetFastEvent.LanResultAction, ParamType.Int, ParamType.Int);
+        if (fields == null || (int)fields[0] != round) return;
+        switch ((ResultAction)(int)fields[1])
+        {
+            case ResultAction.RematchReady:
+                rematch[1 - Me] = true;
+                ui.RematchStatus(rematch[Me], rematch[1 - Me]);
+                TryRematch();
+                break;
+            case ResultAction.SelectFighters:
+                if (host) ChooseFighters();
+                else ReturnToSelection();
+                break;
+            case ResultAction.StartRematch:
+                if (!host && rematch[Me] && rematch[1 - Me]) Load();
+                break;
+        }
+    }
+
+    private void TryRematch()
+    {
+        if (!host || !rematch[0] || !rematch[1]) return;
+        SendResultAction(ResultAction.StartRematch);
+        Load();
     }
 
     public void Close()

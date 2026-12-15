@@ -14,7 +14,7 @@ internal sealed class LanLobby
     private readonly RectTransform root;
     private RectTransform content;
     private Text empty, status, title;
-    private Button ready;
+    private Button ready, rematch, chooseFighters;
     private readonly Text[] names = new Text[2], states = new Text[2];
     private readonly Image[] faces = new Image[2];
     private readonly List<Button> arrows = new List<Button>();
@@ -146,6 +146,33 @@ internal sealed class LanLobby
     {
         Reset(heading, button);
         Label(root, message, 0, 0, 1120, 34, Mint);
+    }
+
+    public void Results(string heading, string score)
+    {
+        Clear(true);
+        var card = Box(root, "Result", 0, 0, 620, 575);
+        card.gameObject.AddComponent<Image>().color = Panel;
+        Label(card, heading, 0, 221, 560, 52, Color.white);
+        Label(card, score, 0, 149, 560, 34, Mint);
+        rematch = Action(card, "Rematch", "Volver a jugar", 0, 45, 420, session.RequestRematch, true);
+        chooseFighters = Action(card, "Reselect", "Volver a elegir personajes", 0, -28, 420, session.ChooseFighters);
+        Action(card, "Back", "Volver al menú principal", 0, -101, 420, session.Back);
+        status = Label(card, "", 0, -197, 560, 22, Muted);
+    }
+
+    public void RematchStatus(bool mine, bool rival)
+    {
+        if (!chooseFighters.interactable) return;
+        rematch.interactable = !mine;
+        status.text = mine ? (rival ? "Iniciando revancha…" : "Esperando al otro jugador…") :
+            (rival ? "El otro jugador quiere volver a jugar." : "");
+    }
+
+    public void WaitForSelection()
+    {
+        rematch.interactable = chooseFighters.interactable = false;
+        status.text = "Volviendo a la selección de personajes…";
     }
 
     public void Prompt(string message, bool respond)
