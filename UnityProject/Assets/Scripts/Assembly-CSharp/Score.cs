@@ -35,21 +35,22 @@ public class Score : MonoBehaviour
             timeBG.color = Color.clear;
             return;
         }
-        time = PlayerPrefs.GetInt("Timer");
+        time = LanSession.Current ? LanSession.Current.Minutes * 60 : PlayerPrefs.GetInt("Timer");
         timeText.text = Utilities.i.GetTimeAsString(time);
         if (GameController.i != null && GameController.i.online)
         {
             Debug.LogWarning("Online timer synchronization has not been reconstructed.", this);
             return;
         }
-        StartCoroutine(ReduceTime());
+        if (!LanSession.Guest) StartCoroutine(ReduceTime());
     }
     private IEnumerator ReduceTime()
     {
         while (BattleSceneSingleton.i.counter != null) yield return null;
         while (!battleFinish)
         {
-            yield return new WaitForSeconds(Time.timeScale);
+            if (LanSession.Current) yield return new WaitForSecondsRealtime(1f);
+            else yield return new WaitForSeconds(Time.timeScale);
             if (battleFinish) yield break;
             time--;
             timeText.text = Utilities.i.GetTimeAsString(time);
@@ -57,7 +58,7 @@ public class Score : MonoBehaviour
             if (time <= 0)
             {
                 onTimeOut?.Invoke();
-                if (SystemManager.i.mode != GameMode.LocalMultiplayer) StartCoroutine(TimeUp());
+                StartCoroutine(TimeUp());
                 yield break;
             }
         }
@@ -72,11 +73,6 @@ public class Score : MonoBehaviour
         var controller = GameController.i.MainCharacter.GetComponent<ScoreController>();
         controller.disableMovement(HostPlayer.hostPlayer.gameObject);
         controller.disableMovement(GuestPlayer.guestPlayer.gameObject);
-        if (SystemManager.i.mode == GameMode.LocalMultiplayer)
-        {
-            Debug.LogWarning("Local multiplayer timeout results require unreconstructed ScoreController_LM.", this);
-            yield break;
-        }
         yield return new WaitForSeconds(4f);
         controller.TimeOver();
     }

@@ -60,7 +60,7 @@ public sealed class LocalOfflineSplitScreen : MonoBehaviour
         UpdateCamera(rightCamera.transform, secondPlayer, firstPlayer);
     }
 
-    private static void UpdateCamera(Transform cameraTransform, Transform player, Transform opponent)
+    internal static void UpdateCamera(Transform cameraTransform, Transform player, Transform opponent)
     {
         Vector3 direction = opponent.position - player.position;
         direction.y = 0f;

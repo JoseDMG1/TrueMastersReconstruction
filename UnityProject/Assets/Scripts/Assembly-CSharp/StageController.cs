@@ -16,7 +16,7 @@ public class StageController : MonoBehaviour
 		// its immediate child tagged music. No inferred resource-name search.
 		if (i == null) i = this;
 		else if (i != this) { Destroy(this); return; }
-		int index = PlayerPrefs.GetInt("Stage", 0);
+		int index = LanSession.Current ? LanSession.Current.Stage : PlayerPrefs.GetInt("Stage", 0);
 		if (index < 0 || index >= stages.Length)
 			throw new System.InvalidOperationException("Selected recovered stage index out of range: " + index);
 		stage = Instantiate(stages[index], transform.position, transform.rotation);

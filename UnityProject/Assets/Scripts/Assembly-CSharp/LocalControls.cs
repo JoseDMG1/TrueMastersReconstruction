@@ -124,7 +124,7 @@ public static class LocalControls
     public static bool Key(string name)
     {
         if (string.IsNullOrEmpty(name)) return false;
-        if (name == "Mouse0") return Input.GetMouseButton(0);
+        if (name == "Mouse0") return Input.GetMouseButton(0) && !(LanSession.Current && LanSession.Current.PointerOnPrompt);
         if (name == "Mouse1") return Input.GetMouseButton(1);
         if (name == "Mouse2") return Input.GetMouseButton(2);
         KeyCode key;

@@ -10,6 +10,7 @@ public class ScoreController : MonoBehaviour
     public PhotonView PV;
     private bool newRecord;
     private bool finishPresented;
+    private int winnerIndex = -1;
 
     private void Start()
     {
@@ -20,6 +21,7 @@ public class ScoreController : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (LanSession.Guest) return;
         if (other.CompareTag("FinalZone") && !score.battleFinish)
         {
             transform.position = new Vector3(7f, 5f, 0f);
@@ -168,6 +170,11 @@ public class ScoreController : MonoBehaviour
         // Reconstruction guard: repeated collision/animation callbacks must not award twice.
         if (finishPresented) return;
         finishPresented = true;
+        if (LanSession.Current)
+        {
+            LanSession.Current.Finish(winnerIndex, score.playerPoints, score.enemyPoints);
+            return;
+        }
         StartCoroutine(score.TimerBattleFinish());
         int played = PlayerPrefs.GetInt("RateGame");
         if (played != 100) PlayerPrefs.SetInt("RateGame", played + 1);
@@ -189,6 +196,7 @@ public class ScoreController : MonoBehaviour
     }
     private void changeCamera(GameObject winner)
     {
+        winnerIndex = winner == HostPlayer.hostPlayer.gameObject ? 0 : 1;
         if (!GameController.i.draw) CameraManager.cameraM.ChangeCameraToWinner(winner);
     }
     private void changeMusic()

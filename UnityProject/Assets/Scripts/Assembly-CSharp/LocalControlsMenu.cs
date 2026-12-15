@@ -117,7 +117,7 @@ public class LocalControlsMenu : MonoBehaviour
     private void LateUpdate() { RefreshTransitionVisibility(); }
     private bool RefreshTransitionVisibility()
     {
-        bool loading = LoadingScreen.i && LoadingScreen.i.loading;
+        bool loading = LanSession.Current || (LoadingScreen.i && LoadingScreen.i.loading);
         if (controlsCanvas) controlsCanvas.gameObject.SetActive(!loading);
         if (!loading) return true;
         // A menu click may start the fade after Update. LateUpdate hides the

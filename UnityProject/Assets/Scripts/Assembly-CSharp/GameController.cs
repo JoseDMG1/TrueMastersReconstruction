@@ -214,6 +214,7 @@ public class GameController : MonoBehaviour
 	public bool battleStarted;
 
 	private bool pause;
+	public bool LanMenuOpen => LanSession.Current && pause;
 
 	public bool opponentReadyToAttack;
 
@@ -235,13 +236,12 @@ public class GameController : MonoBehaviour
 	{
 		if (!Application.isMobilePlatform && SpecialButton) SpecialButton.SetActive(false);
 		// Reconstructed offline branch, native VA 0x12911D0.
-		if (SystemManager.i.mode == GameMode.LocalMultiplayer) return;
 		if (SystemManager.i.mode == GameMode.Survival)
 		{
 			var names = CharactersManager.i.characters;
 			PlayerPrefs.SetString("CharacterCPU", names[UnityEngine.Random.Range(0, names.Count - 1)]);
 		}
-		online = SystemManager.i.mode != GameMode.LocalOffline && PhotonNetwork.IsConnected;
+		online = !LocalOfflinePlayerInput.IsLocalBattle && PhotonNetwork.IsConnected;
 		PV = GetComponent<PhotonView>();
 		if (i != null && i != this) { Destroy(this); return; }
 		i = this;
@@ -286,8 +286,9 @@ public class GameController : MonoBehaviour
 		// 0x1291684, disconnected branch at 0x129182C. Resource names and
 		// component type arguments resolved through exact native metadata slots.
 		if (online) throw new NotSupportedException("Online character spawning is not reconstructed.");
-		string main = CharactersManager.i.RemoveRandom(PlayerPrefs.GetString("Character"));
-		string opponent = CharactersManager.i.RemoveRandom(PlayerPrefs.GetString("CharacterCPU"));
+		var lan = LanSession.Current;
+		string main = lan ? lan.fighters[0] : CharactersManager.i.RemoveRandom(PlayerPrefs.GetString("Character"));
+		string opponent = lan ? lan.fighters[1] : CharactersManager.i.RemoveRandom(PlayerPrefs.GetString("CharacterCPU"));
 		var mainPrefab = Resources.Load<GameObject>("PhotonPrefabs/" + main);
 		var opponentPrefab = Resources.Load<GameObject>("PhotonPrefabs/" + opponent);
 		if (!mainPrefab || !opponentPrefab)
@@ -296,39 +297,39 @@ public class GameController : MonoBehaviour
 		guestPlayer = Instantiate(opponentPrefab, new Vector3(-5, 0, -5), transform.rotation);
 		hostPlayer.AddComponent<HostPlayer>();
 		guestPlayer.AddComponent<GuestPlayer>();
-		if (SystemManager.i.mode == GameMode.LocalOffline)
+		if (LocalOfflinePlayerInput.IsLocalBattle)
 		{
 			var ai = guestPlayer.GetComponent<AI>();
 			if (ai) ai.enabled = false;
-			guestPlayer.AddComponent<LocalOfflinePlayerInput>();
+			if (!LanSession.Guest) guestPlayer.AddComponent<LocalOfflinePlayerInput>();
 		}
 		var scene = BattleSceneSingleton.i;
 		scene.MainCharacter = hostPlayer;
 		scene.Opponent = guestPlayer;
 		hostPlayer.layer = LayerMask.NameToLayer("Player");
 		guestPlayer.layer = LayerMask.NameToLayer("Enemy");
-		if (scene.aiToggle) scene.aiToggle.gameObject.SetActive(SystemManager.i.mode != GameMode.LocalOffline);
+		if (scene.aiToggle) scene.aiToggle.gameObject.SetActive(!LocalOfflinePlayerInput.IsLocalBattle);
 		if (SystemManager.i.mode == GameMode.SinglePlayer) scene.aiToggle.ChangeVisibility(true);
 		MainCharacter = hostPlayer;
 		OpponentCharacter = guestPlayer;
 		CompleteMainChar();
-		if (!online && SystemManager.i.mode != GameMode.LocalOffline) EnableSpecial();
-		if (SystemManager.i.mode == GameMode.LocalOffline)
+		if (!online && !LocalOfflinePlayerInput.IsLocalBattle) EnableSpecial();
+		if (LocalOfflinePlayerInput.IsLocalBattle)
 		{
 			if (guestPlayer.GetComponent<Description>().moveset == 1)
 				foreach (string parameter in new[] { "BasicAttack", "UpAttack", "DownAttack", "LeftAttack", "RightAttack" })
 					guestPlayer.GetComponent<Animator>().SetInteger(parameter, 1);
-			var splitScreen = gameObject.AddComponent<LocalOfflineSplitScreen>();
-			splitScreen.Configure(MainCharacter, OpponentCharacter);
+			if (!lan)
+				gameObject.AddComponent<LocalOfflineSplitScreen>().Configure(MainCharacter, OpponentCharacter);
 		}
 		if (!Application.isMobilePlatform &&
 			(SystemManager.i.mode == GameMode.SinglePlayer || SystemManager.i.mode == GameMode.Survival ||
-			 SystemManager.i.mode == GameMode.Tournament || SystemManager.i.mode == GameMode.LocalOffline))
+			 SystemManager.i.mode == GameMode.Tournament || LocalOfflinePlayerInput.IsLocalBattle))
 		{
 			var desktopHud = gameObject.AddComponent<DesktopCombatHud>();
-			desktopHud.Configure(MainCharacter, SystemManager.i.mode == GameMode.LocalOffline ? OpponentCharacter : null);
+			desktopHud.Configure(LanSession.Guest ? guestPlayer : MainCharacter, !lan && LocalOfflinePlayerInput.IsLocalBattle ? OpponentCharacter : null);
 		}
-		scene.counter.GetComponent<Animator>().SetTrigger("Start");
+		if (!lan) scene.counter.GetComponent<Animator>().SetTrigger("Start");
 	}
 
 	public void SetupCharacters(bool isHost = true)
@@ -352,6 +353,7 @@ public class GameController : MonoBehaviour
 
 	public void Restart()
 	{
+		if (LanSession.Current) { LanSession.Current.RequestSelection(); return; }
 		// 0x128BE04. Tournament draws replay arena; other tournament results
 		// return to bracket. CPU/survival return to character selection.
 		LevelChanger.i.FadeToLevel(SystemManager.i.mode == GameMode.Tournament ? (draw ? 5 : 6) : 4);
@@ -375,8 +377,9 @@ public class GameController : MonoBehaviour
 	{
 		// 0x1292888. Exact ownership is the scene's controlled fighter.
 		gameStarted = true;
+		if (LanSession.Guest) return;
 		BattleSceneSingleton.i.MainCharacter.GetComponent<MobileInputs>().enabled = true;
-		if (SystemManager.i.mode == GameMode.LocalOffline && OpponentCharacter)
+		if (LocalOfflinePlayerInput.IsLocalBattle && OpponentCharacter)
 		{
 			var secondPlayer = OpponentCharacter.GetComponent<LocalOfflinePlayerInput>();
 			if (secondPlayer) secondPlayer.enabled = true;
@@ -539,15 +542,16 @@ public class GameController : MonoBehaviour
 		// 0x1293940: offline pause changes simulation time; online only toggles UI.
 		if (pause) { ResumeGame(); pause = false; return; }
 		pause = true;
-		if (SystemManager.i.mode != GameMode.Online) Time.timeScale = 0;
+		if (!LanSession.Current && SystemManager.i.mode != GameMode.Online) Time.timeScale = 0;
 		resumeButton.SetActive(true);
 	}
 
 	public void ResumeGame()
 	{
 		// 0x12939F4 and native table at 0x67E0E0.
+		if (LanSession.Current) pause = false;
 		int speed = PlayerPrefs.GetInt("GameSpeed");
-		if (speed >= 0 && speed <= 2) Time.timeScale = new[] { 1.15f, 1.275f, 1.4f }[speed];
+		if (!LanSession.Current && speed >= 0 && speed <= 2) Time.timeScale = new[] { 1.15f, 1.275f, 1.4f }[speed];
 		resumeButton.SetActive(false);
 	}
 

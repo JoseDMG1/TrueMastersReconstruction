@@ -34,6 +34,8 @@ public class LevelChanger : MonoBehaviour
     public void FadeToLevel(int levelIndex)
     {
         if (LoadingScreen.i.loading) return;
+        if (LanSession.Current && levelIndex != 5 && !(levelIndex == 1 && LanSession.Current.ReturningToSelection))
+            LanSession.Current.Close();
         LoadingScreen.i.loading = true;
         HideCrystalsNotification();
 

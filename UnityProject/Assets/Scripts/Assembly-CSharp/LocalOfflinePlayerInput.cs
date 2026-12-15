@@ -13,7 +13,7 @@ public sealed class LocalOfflinePlayerInput : MonoBehaviour
     {
         var game = GameController.i;
         if (!game || !game.gameStarted || !anim || Time.timeScale <= 0f || game.online) return;
-        InputSet input = LocalControls.ReadPlayer(1);
+        InputSet input = LanSession.Current ? LanSession.Current.GuestInput : LocalControls.ReadPlayer(1);
         float horizontal = input.x > .3f ? 1f : input.x < -.3f ? -1f : 0f;
         float vertical = input.y > .3f ? 1f : input.y < -.3f ? -1f : 0f;
         anim.SetFloat("SHorizontal", horizontal, .2f, Time.deltaTime);
@@ -40,7 +40,7 @@ public sealed class LocalOfflinePlayerInput : MonoBehaviour
         TryActivateSpecial(gameObject);
     }
 
-    public static bool IsLocalBattle => SystemManager.i && SystemManager.i.mode == GameMode.LocalOffline;
+    public static bool IsLocalBattle => SystemManager.i && (SystemManager.i.mode == GameMode.LocalOffline || SystemManager.i.mode == GameMode.LocalMultiplayer);
     public const float SpecialCapacity = 10f;
 
     public static bool IsSpecialReady(GameObject fighter)

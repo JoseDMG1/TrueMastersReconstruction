@@ -204,7 +204,7 @@ public class StarMenuManager : MonoBehaviourPunCallbacks
 
     public void GoToLocalMultiplayer()
     {
-        LevelChanger.i.FadeToLevel(11);
+        LanSession.Open(this);
     }
 
     public void Connect() { Unavailable(nameof(Connect)); }

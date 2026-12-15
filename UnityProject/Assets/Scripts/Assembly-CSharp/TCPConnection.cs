@@ -9,20 +9,19 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>Reliable, framed TCP channel used by the two-player LAN mode.</summary>
+[DefaultExecutionOrder(-200)]
 public class TCPConnection : MonoBehaviour
 {
-	private const int MaxFrameSize = 1024 * 1024;
+	private const int MaxFrameSize = 4096;
 	private readonly object sync = new object();
 	private readonly Queue<byte[]> bytesQueue = new Queue<byte[]>();
 	private TcpListener tcpListener;
 	private TcpClient tcpClient;
 	private NetworkStream networkStream;
-	private Thread acceptThread;
-	private Thread receiveThread;
-	private volatile bool running;
 	private volatile bool isConnected;
-	private bool isServer;
-	private string pendingClientAddress;
+	public bool Connected => isConnected;
+	public bool Listening => tcpListener != null;
+	private Coroutine connecting;
 
 	public LocalMultiplayerData localData;
 	public UnityEvent<byte[]> onMessageReceived = new UnityEvent<byte[]>();
@@ -34,7 +33,22 @@ public class TCPConnection : MonoBehaviour
 
 	private void Update()
 	{
-		while (true)
+		if (tcpListener != null)
+		{
+			try
+			{
+				if (tcpListener.Pending())
+				{
+					tcpClient = tcpListener.AcceptTcpClient();
+					tcpListener.Stop();
+					tcpListener = null;
+					BeginReceiving(tcpClient);
+					onClientConnected?.Invoke(((IPEndPoint)tcpClient.Client.RemoteEndPoint).Address.ToString());
+				}
+			}
+			catch (SocketException) { CloseConnection(); }
+		}
+		for (int count = 0; count < 128; count++)
 		{
 			byte[] message;
 			lock (sync)
@@ -44,9 +58,6 @@ public class TCPConnection : MonoBehaviour
 			}
 			if (onMessageReceived != null) onMessageReceived.Invoke(message);
 		}
-		string clientAddress = null;
-		lock (sync) { clientAddress = pendingClientAddress; pendingClientAddress = null; }
-		if (clientAddress != null && onClientConnected != null) onClientConnected.Invoke(clientAddress);
 	}
 
 	public void Init()
@@ -130,11 +141,13 @@ public class TCPConnection : MonoBehaviour
 			lock (sync)
 			{
 				byte[] header = BitConverter.GetBytes(payload.Length);
-				networkStream.Write(header, 0, header.Length);
-				networkStream.Write(payload, 0, payload.Length);
-				networkStream.Flush();
+				byte[] packet = new byte[4 + payload.Length];
+				Buffer.BlockCopy(header, 0, packet, 0, 4);
+				Buffer.BlockCopy(payload, 0, packet, 4, payload.Length);
+				networkStream.Write(packet, 0, packet.Length);
 			}
 		}
+		catch (ObjectDisposedException) { CloseConnection(); }
 		catch (IOException) { CloseConnection(); }
 		catch (SocketException) { CloseConnection(); }
 	}
@@ -147,43 +160,26 @@ public class TCPConnection : MonoBehaviour
 			port = customPort;
 			tcpListener = new TcpListener(IPAddress.Any, port);
 			tcpListener.Start(1);
-			isServer = true;
-			running = true;
-			acceptThread = new Thread(AcceptClient) { IsBackground = true, Name = "LAN TCP accept" };
-			acceptThread.Start();
+			port = ((IPEndPoint)tcpListener.LocalEndpoint).Port;
 		}
-		catch (SocketException ex) { running = false; Debug.LogError("LAN host could not listen on port " + port + ": " + ex.Message); CloseConnection(); }
-	}
-
-	private void AcceptClient()
-	{
-		try
-		{
-			TcpClient client = tcpListener.AcceptTcpClient();
-			client.NoDelay = true;
-			if (!running) { client.Close(); return; }
-			tcpClient = client;
-			BeginReceiving(client);
-			lock (sync) pendingClientAddress = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
-		}
-		catch (SocketException) { }
-		catch (ObjectDisposedException) { }
+		catch (SocketException ex) { Debug.LogWarning("LAN host could not listen on port " + port + ": " + ex.Message); CloseConnection(); }
 	}
 
 	public void ConnectToHost(string serverIP, int customPort)
 	{
-		StartCoroutine(ConnectCoroutine(serverIP, customPort));
+		CloseConnection();
+		connecting = StartCoroutine(ConnectCoroutine(serverIP, customPort));
 	}
 	private System.Collections.IEnumerator ConnectCoroutine(string serverIP, int customPort)
 	{
-		CloseConnection();
-		TcpClient client = new TcpClient(AddressFamily.InterNetwork) { NoDelay = true };
+		TcpClient client = tcpClient = new TcpClient(AddressFamily.InterNetwork) { NoDelay = true };
 		IAsyncResult attempt = null;
 		Exception error = null;
 		try { attempt = client.BeginConnect(IPAddress.Parse(serverIP), customPort, null, null); }
 		catch (Exception ex) { error = ex; }
 		float started = Time.realtimeSinceStartup;
 		while (attempt != null && !attempt.IsCompleted && Time.realtimeSinceStartup - started < 8f) yield return null;
+		connecting = null;
 		if (error == null && attempt != null && attempt.IsCompleted)
 		{
 			try { client.EndConnect(attempt); tcpClient = client; BeginReceiving(client); if (onConnect != null) onConnect.Invoke(serverIP); yield break; }
@@ -195,9 +191,11 @@ public class TCPConnection : MonoBehaviour
 
 	private void BeginReceiving(TcpClient client)
 	{
+		client.NoDelay = true;
+		client.SendTimeout = 500;
 		networkStream = client.GetStream();
 		isConnected = true;
-		receiveThread = new Thread(() => ReceiveLoop(client)) { IsBackground = true, Name = "LAN TCP receive" };
+		var receiveThread = new Thread(() => ReceiveLoop(client)) { IsBackground = true, Name = "LAN TCP receive" };
 		receiveThread.Start();
 	}
 	private void ReceiveLoop(TcpClient client)
@@ -206,19 +204,29 @@ public class TCPConnection : MonoBehaviour
 		{
 			NetworkStream stream = client.GetStream();
 			byte[] header = new byte[4];
-			while (running || isConnected)
+			while (true)
 			{
 				if (!ReadExact(stream, header, 4)) break;
 				int length = BitConverter.ToInt32(header, 0);
 				if (length < 1 || length > MaxFrameSize) break;
 				byte[] payload = new byte[length];
 				if (!ReadExact(stream, payload, length)) break;
-				lock (sync) bytesQueue.Enqueue(payload);
+				lock (sync)
+				{
+					if (client != tcpClient || bytesQueue.Count >= 256) break;
+					bytesQueue.Enqueue(payload);
+				}
 			}
 		}
 		catch (IOException) { }
 		catch (SocketException) { }
-		finally { isConnected = false; try { client.Close(); } catch { } }
+		catch (ObjectDisposedException) { }
+		catch (InvalidOperationException) { }
+		finally
+		{
+			lock (sync) if (client == tcpClient) isConnected = false;
+			client.Close();
+		}
 	}
 	private static bool ReadExact(Stream stream, byte[] buffer, int length)
 	{
@@ -236,12 +244,13 @@ public class TCPConnection : MonoBehaviour
 	private void OnDestroy() { CloseConnection(); }
 	public void CloseConnection()
 	{
-		running = false; isConnected = false;
+		if (connecting != null) { StopCoroutine(connecting); connecting = null; }
+		isConnected = false;
 		try { if (tcpListener != null) tcpListener.Stop(); } catch { }
 		try { if (networkStream != null) networkStream.Close(); } catch { }
 		try { if (tcpClient != null) tcpClient.Close(); } catch { }
-		tcpListener = null; networkStream = null; tcpClient = null; isServer = false;
-		lock (sync) { bytesQueue.Clear(); pendingClientAddress = null; }
+		tcpListener = null; networkStream = null; tcpClient = null;
+		lock (sync) { bytesQueue.Clear(); }
 	}
 	private static void WriteString(BinaryWriter writer, string value) { byte[] bytes = Encoding.UTF8.GetBytes(value ?? string.Empty); writer.Write(bytes.Length); writer.Write(bytes); }
 	private static string ReadString(BinaryReader reader) { int length = reader.ReadInt32(); if (length < 0 || length > MaxFrameSize) throw new InvalidDataException(); byte[] bytes = reader.ReadBytes(length); if (bytes.Length != length) throw new EndOfStreamException(); return Encoding.UTF8.GetString(bytes); }

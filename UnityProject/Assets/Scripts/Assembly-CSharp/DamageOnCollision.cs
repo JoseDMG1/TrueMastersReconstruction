@@ -35,7 +35,7 @@ public class DamageOnCollision : MonoBehaviour
     }
     private void OnTriggerEnter(Collider collider)
     {
-        if (Online || !collider || Validations(collider.tag)) return;
+        if (LanSession.Guest || Online || !collider || Validations(collider.tag)) return;
         var description = collider.GetComponent<Description>();
         if (!description) return;
         // Native 0x1284058 reads Description +0x40 (effect), not +0x38

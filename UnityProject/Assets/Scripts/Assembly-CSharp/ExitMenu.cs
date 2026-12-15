@@ -16,7 +16,12 @@ public class ExitMenu : MonoBehaviour
     }
     public void PlayAgain()
     {
-        if (SystemManager.i.mode == GameMode.LocalMultiplayer) return;
+        if (LanSession.Current)
+        {
+            CloseMenu();
+            LanSession.Current.RequestSelection();
+            return;
+        }
         // Offline reconstruction keeps restart free of the original store-rating gate.
         GameController.i.Restart();
     }

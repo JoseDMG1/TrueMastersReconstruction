@@ -18,10 +18,11 @@ public class InputReader : MonoBehaviour
  private void Start() { keyboard = !Application.isMobilePlatform; }
  private void Update()
  {
+  if (LanSession.Guest) return;
   if (!dPad) SetJoystick();
   else { inputSet.x = screenInput.x; inputSet.y = screenInput.y; }
   inputSet.a = screenInput.a; inputSet.b = screenInput.b; inputSet.s = screenInput.s;
-  if (blockInputs || Time.timeScale <= 0f) { ResetControls(); return; }
+  if (blockInputs || Time.timeScale <= 0f || (GameController.i && GameController.i.LanMenuOpen)) { ResetControls(); return; }
   if (keyboard && !Application.isMobilePlatform)
   {
    // Local-only mappings support keyboard or a specific legacy-input joystick.

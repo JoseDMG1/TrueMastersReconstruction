@@ -37,6 +37,12 @@ public class StatsController : MonoBehaviour
             Debug.LogError("Online player identity requires the unreconstructed online provider.", this);
             return;
         }
+        if (LanSession.Current)
+        {
+            player1Name.text = LanSession.Guest ? "Rival" : "J1";
+            player2Name.text = LanSession.Guest ? "J2" : "Rival";
+            return;
+        }
         player1Name.text = "Player";
         player2Name.text = SystemManager.i != null && SystemManager.i.mode == GameMode.LocalOffline ? "Player 2" : "CPU";
     }
