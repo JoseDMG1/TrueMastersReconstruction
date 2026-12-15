@@ -548,16 +548,16 @@ public sealed class OfflinePlayerProbe : MonoBehaviour
             Vector3 rightBefore = cameras[1].transform.position;
             yield return SelectionKey(0x45); // Rebound Player 1 right: E.
             yield return new WaitForSecondsRealtime(.8f);
-            if (PlayerPrefs.GetString("Character") != "Vinea" || PlayerPrefs.GetString("CharacterCPU") != "Vinea" || Vector3.Distance(rightBefore, cameras[1].transform.position) > .01f) Fail("Player 1 selection changed Player 2 choice or camera");
+            if (PlayerPrefs.GetString("Character") != "Vinea" || PlayerPrefs.GetString("CharacterCPU") != "Amon" || Vector3.Distance(rightBefore, cameras[1].transform.position) > .01f) Fail("Player 1 selection changed Player 2 choice or camera");
             Vector3 leftBefore = cameras[0].transform.position;
             yield return SelectionKey(0x48); // Rebound Player 2 right: H.
             yield return new WaitForSecondsRealtime(.8f);
-            if (PlayerPrefs.GetString("CharacterCPU") != "Ren" || PlayerPrefs.GetString("Character") != "Vinea" || Vector3.Distance(leftBefore, cameras[0].transform.position) > .03f) Fail("Player 2 selection changed Player 1 choice or camera");
+            if (PlayerPrefs.GetString("CharacterCPU") != "Aura" || PlayerPrefs.GetString("Character") != "Vinea" || Vector3.Distance(leftBefore, cameras[0].transform.position) > .03f) Fail("Player 2 selection changed Player 1 choice or camera");
             Observe("local-selection-input", Environment.GetCommandLineArgs().Contains("-rea-ui-selection-probe") ? "UGUI character arrows; both selections and camera isolation verified; no physical input" : "Real OS E/H with rebound independent keyboard profiles; both selections and camera isolation verified");
             config.player1.useAlternate = config.player2.useAlternate = true;
             yield return SelectionKey(0x44);
             yield return SelectionKey(0x27);
-            if (PlayerPrefs.GetString("Character") != "Ren" || PlayerPrefs.GetString("CharacterCPU") != "Rina") Fail("Selection did not follow alternate profiles");
+            if (PlayerPrefs.GetString("Character") != "Diana" || PlayerPrefs.GetString("CharacterCPU") != "Eliot") Fail("Selection did not follow alternate profiles");
             config.player1.useAlternate = config.player2.useAlternate = false;
             selection.SetReady(0, false); selection.SetReady(1, false);
             SelectionClick("SharedSettings/NextSpeed");

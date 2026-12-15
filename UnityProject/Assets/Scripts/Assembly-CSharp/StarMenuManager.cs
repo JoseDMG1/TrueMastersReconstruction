@@ -197,7 +197,7 @@ public class StarMenuManager : MonoBehaviourPunCallbacks
     {
         SystemManager.i.ChangePlayingMode(GameMode.LocalOffline);
         if (string.IsNullOrEmpty(PlayerPrefs.GetString("Character"))) PlayerPrefs.SetString("Character", "Sora");
-        if (string.IsNullOrEmpty(PlayerPrefs.GetString("CharacterCPU"))) PlayerPrefs.SetString("CharacterCPU", "Vinea");
+        if (string.IsNullOrEmpty(PlayerPrefs.GetString("CharacterCPU"))) PlayerPrefs.SetString("CharacterCPU", "Amon");
         PlayerPrefs.Save();
         LevelChanger.i.FadeToLevel(4);
     }

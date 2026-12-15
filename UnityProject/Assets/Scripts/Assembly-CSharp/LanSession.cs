@@ -12,7 +12,7 @@ public sealed class LanSession : MonoBehaviour
     public static LanSession Current { get; private set; }
     public static bool Guest => Current && !Current.host;
     internal System.Func<InputSet> ReadControls = LocalControls.ReadPlayerOne;
-    public readonly string[] fighters = { "Sora", "Vinea" };
+    public readonly string[] fighters = { "Sora", "Amon" };
     public int Stage { get; private set; }
     internal int Speed { get; private set; } = 1;
     internal int Minutes { get; private set; } = 3;
@@ -79,7 +79,7 @@ public sealed class LanSession : MonoBehaviour
         phase = Phase.Browse;
         ready[0] = ready[1] = false;
         fighters[0] = "Sora";
-        fighters[1] = "Vinea";
+        fighters[1] = "Amon";
         Stage = 0;
         Speed = 1;
         Minutes = 3;

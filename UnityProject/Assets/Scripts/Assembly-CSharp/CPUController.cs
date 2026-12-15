@@ -13,7 +13,7 @@ public class CPUController : MonoBehaviour
 	private void Start()
 	{
 		characters = CharactersManager.i.characters;
-		ChangeCharacter(CharactersManager.i.Available(PlayerPrefs.GetString("CharacterCPU"), "Vinea"));
+		ChangeCharacter(PlayerPrefs.GetString("CharacterCPU", "Amon"));
 	}
 
 	public void nextCharacter()

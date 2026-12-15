@@ -125,9 +125,9 @@ public sealed class LanProbe : MonoBehaviour
         else
         {
             if (Find("NextTime") || Find("NextSpeed")) { Fail("guest settings"); yield break; }
-            Click("Next");
+            Click("Previous");
         }
-        while (session.Stage != 1 || session.fighters[1] != "Ren" || session.Minutes != 5 || session.Speed != 2) yield return null;
+        while (session.Stage != 1 || session.fighters[1] != "Diana" || session.Minutes != 5 || session.Speed != 2) yield return null;
         yield return Capture("selection");
         Click("Ready");
         step = "battle";
@@ -135,7 +135,7 @@ public sealed class LanProbe : MonoBehaviour
         var game = GameController.i;
         if (!Mathf.Approximately(Time.timeScale, 1.4f) || Score.score.time != 300)
         { Fail("first settings " + Time.timeScale + " / " + Score.score.time); yield break; }
-        if (!game.guestPlayer.name.StartsWith("Ren") || !game.hostPlayer.name.StartsWith("Sora") ||
+        if (!game.guestPlayer.name.StartsWith("Diana") || !game.hostPlayer.name.StartsWith("Sora") ||
             game.GetComponent<LocalOfflineSplitScreen>() || game.guestPlayer.GetComponent<AI>().enabled)
         { Fail("fighters"); yield break; }
         Debug.Log("LAN_STEP arena " + StageController.i.stage.name);
@@ -184,17 +184,17 @@ public sealed class LanProbe : MonoBehaviour
         while (!Find("Ready")) yield return null;
         yield return Capture("reselection");
         if (session != LanSession.Current || !connection.Connected || !Find("Ready").interactable ||
-            session.Stage != 1 || session.Speed != 2 || session.Minutes != 5 || session.fighters[1] != "Ren")
+            session.Stage != 1 || session.Speed != 2 || session.Minutes != 5 || session.fighters[1] != "Diana")
         { Fail("lost session or settings"); yield break; }
         yield return new WaitForSecondsRealtime(.3f);
         if (host) { Click("NextSpeed"); Click("NextTime"); }
         else Click("Next");
-        while (session.Minutes != 7 || session.Speed != 0 || session.fighters[1] != "Rina") yield return null;
+        while (session.Minutes != 7 || session.Speed != 0 || session.fighters[1] != "Amon") yield return null;
         Click("Ready");
         step = "second battle";
         while (!GameController.i || !GameController.i.gameStarted) yield return null;
         game = GameController.i;
-        if (!Mathf.Approximately(Time.timeScale, 1.15f) || Score.score.time != 420 || !game.guestPlayer.name.StartsWith("Rina"))
+        if (!Mathf.Approximately(Time.timeScale, 1.15f) || Score.score.time != 420 || !game.guestPlayer.name.StartsWith("Amon"))
         { Fail("second settings " + Time.timeScale + " / " + Score.score.time); yield break; }
         yield return Capture("second");
         if (host)

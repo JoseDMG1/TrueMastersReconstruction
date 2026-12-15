@@ -125,9 +125,9 @@ public class SelectionController : MonoBehaviour
 
 	private void SetDefaultCharacters()
 	{
-		var roster = CharactersManager.i;
-		PlayerPrefs.SetString("Character", roster.Available(PlayerPrefs.GetString("Character"), "Sora"));
-		PlayerPrefs.SetString("CharacterCPU", roster.Available(PlayerPrefs.GetString("CharacterCPU"), "Vinea"));
+		if (PlayerPrefs.HasKey("Character")) return;
+		PlayerPrefs.SetString("Character", "Sora");
+		PlayerPrefs.SetString("CharacterCPU", "Amon");
 	}
 
 	public void nextCharacter()
